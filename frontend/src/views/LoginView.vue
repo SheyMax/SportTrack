@@ -8,6 +8,21 @@
     </form>
     <p v-if="error" class="error">{{ error }}</p>
 
+    <div class="card" style="margin-top: 16px;">
+      <h3>Forgot Password?</h3>
+      <button class="secondary" type="button" @click="showReset = !showReset">
+        {{ showReset ? 'Hide Reset Form' : 'Reset Password' }}
+      </button>
+
+      <form v-if="showReset" @submit.prevent="submitReset" style="margin-top: 12px;">
+        <input v-model="resetForm.email" type="email" placeholder="Account email" required />
+        <input v-model="resetForm.newPassword" type="password" placeholder="New password" required />
+        <button type="submit">Confirm Reset</button>
+      </form>
+      <p v-if="resetMessage" class="success">{{ resetMessage }}</p>
+      <p v-if="resetError" class="error">{{ resetError }}</p>
+    </div>
+
     <div class="card">
       <p><strong>Test accounts:</strong></p>
       <p>Admin: admin@sporttrack.com / admin123</p>
@@ -23,7 +38,11 @@ export default {
     return {
       email: '',
       password: '',
-      error: ''
+      error: '',
+      showReset: false,
+      resetForm: { email: '', newPassword: '' },
+      resetMessage: '',
+      resetError: ''
     };
   },
   methods: {
@@ -48,6 +67,26 @@ export default {
         this.$router.push('/dashboard');
       } catch (err) {
         this.error = 'Unable to reach server.';
+      }
+    },
+    async submitReset() {
+      this.resetMessage = '';
+      this.resetError = '';
+      try {
+        const res = await fetch('http://localhost:3000/api/auth/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(this.resetForm)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.resetError = data.error || 'Unable to reset password';
+          return;
+        }
+        this.resetMessage = 'Password reset successfully! You can now log in.';
+        this.resetForm = { email: '', newPassword: '' };
+      } catch (err) {
+        this.resetError = 'Unable to reach server.';
       }
     }
   }

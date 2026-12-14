@@ -7,6 +7,18 @@
     </div>
     <p>Use the navigation bar above to manage or view schedules, task submissions, and grading.</p>
 
+    <!-- Change Password Section (All roles - Module 1) -->
+    <div class="card" style="margin-top: 20px;">
+      <h3>Change Password</h3>
+      <form @submit.prevent="changePassword">
+        <input v-model="pwdForm.currentPassword" type="password" placeholder="Current password" required />
+        <input v-model="pwdForm.newPassword" type="password" placeholder="New password" required />
+        <button type="submit">Update Password</button>
+      </form>
+      <p v-if="pwdMessage" class="success">{{ pwdMessage }}</p>
+      <p v-if="pwdError" class="error">{{ pwdError }}</p>
+    </div>
+
     <!-- Account Management Section (Administrator only) -->
     <div v-if="user.role === 'Administrator'" style="margin-top: 28px;">
       <h2>Account Management</h2>
@@ -45,6 +57,14 @@ export default {
   data() {
     return {
       user: JSON.parse(localStorage.getItem('sporttrack_user')),
+      // Change Password state
+      pwdForm: {
+        currentPassword: '',
+        newPassword: ''
+      },
+      pwdMessage: '',
+      pwdError: '',
+      // Account Management state (Administrator)
       users: [],
       form: {
         name: '',
@@ -57,6 +77,30 @@ export default {
     };
   },
   methods: {
+    async changePassword() {
+      this.pwdMessage = '';
+      this.pwdError = '';
+      try {
+        const res = await fetch('http://localhost:3000/api/auth/change-password', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userID: this.user.userID,
+            currentPassword: this.pwdForm.currentPassword,
+            newPassword: this.pwdForm.newPassword
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.pwdError = data.error || 'Unable to change password';
+          return;
+        }
+        this.pwdMessage = 'Password updated successfully!';
+        this.pwdForm = { currentPassword: '', newPassword: '' };
+      } catch (err) {
+        this.pwdError = 'Unable to reach server.';
+      }
+    },
     async loadUsers() {
       const res = await fetch('http://localhost:3000/api/auth/users');
       this.users = await res.json();
@@ -64,34 +108,42 @@ export default {
     async createAccount() {
       this.message = '';
       this.error = '';
-      const res = await fetch('http://localhost:3000/api/auth/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(this.form)
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        this.error = data.error || 'Invalid account details';
-        return;
+      try {
+        const res = await fetch('http://localhost:3000/api/auth/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(this.form)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.error = data.error || 'Invalid account details';
+          return;
+        }
+        this.message = 'Account created successfully!';
+        this.form = { name: '', email: '', password: '', role: 'Player' };
+        await this.loadUsers();
+      } catch (err) {
+        this.error = 'Unable to reach server.';
       }
-      this.message = 'Account created successfully!';
-      this.form = { name: '', email: '', password: '', role: 'Player' };
-      await this.loadUsers();
     },
     async deleteAccount(userID) {
       if (!confirm('Are you sure you want to delete this account?')) return;
       this.message = '';
       this.error = '';
-      const res = await fetch(`http://localhost:3000/api/auth/users/${userID}`, {
-        method: 'DELETE'
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        this.error = data.error || 'Unable to delete account';
-        return;
+      try {
+        const res = await fetch(`http://localhost:3000/api/auth/users/${userID}`, {
+          method: 'DELETE'
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.error = data.error || 'Unable to delete account';
+          return;
+        }
+        this.message = 'Account deleted successfully!';
+        await this.loadUsers();
+      } catch (err) {
+        this.error = 'Unable to reach server.';
       }
-      this.message = 'Account deleted successfully!';
-      await this.loadUsers();
     }
   },
   mounted() {
