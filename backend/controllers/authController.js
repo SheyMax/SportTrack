@@ -85,3 +85,48 @@ exports.deleteAccount = async (req, res) => {
         });
     }
 };
+
+exports.changePassword = async (req, res) => {
+    const { userID, currentPassword, newPassword } = req.body;
+
+    if (!userID || !currentPassword?.trim() || !newPassword?.trim()) {
+        return res.status(400).json({ error: 'All password fields are required' });
+    }
+
+    try {
+        const [rows] = await db.execute('SELECT password FROM User WHERE userID = ?', [userID]);
+        if (rows.length === 0) {
+            return res.status(404).json({ error: 'User not found' });
+        }
+        if (rows[0].password !== currentPassword) {
+            return res.status(401).json({ error: 'Current password is incorrect' });
+        }
+
+        await db.execute('UPDATE User SET password = ? WHERE userID = ?', [newPassword.trim(), userID]);
+        res.json({ message: 'Password updated successfully' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
+exports.resetPassword = async (req, res) => {
+    const { email, newPassword } = req.body;
+
+    if (!email?.trim() || !newPassword?.trim()) {
+        return res.status(400).json({ error: 'Email and new password are required' });
+    }
+
+    try {
+        const [result] = await db.execute(
+            'UPDATE User SET password = ? WHERE email = ?',
+            [newPassword.trim(), email.trim()]
+        );
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ error: 'No account found with this email' });
+        }
+
+        res.json({ message: 'Password reset successfully' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};

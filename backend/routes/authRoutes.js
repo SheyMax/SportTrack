@@ -5,7 +5,9 @@ const authController = require('../controllers/authController');
 router.post('/login', authController.login);
 router.post('/logout', authController.logout);
 
-// Account management routes (Administrator)
+router.put('/change-password', authController.changePassword);
+router.post('/reset-password', authController.resetPassword);
+
 router.get('/users', authController.listUsers);
 router.post('/users', authController.createAccount);
 router.delete('/users/:userID', authController.deleteAccount);
