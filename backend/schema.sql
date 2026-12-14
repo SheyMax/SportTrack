@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS TaskSubmission (
     playerID VARCHAR(50),
     filePath VARCHAR(255) NOT NULL,
     submissionDate TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    status VARCHAR(20) NOT NULL, -- 'Submitted' or 'Graded'
+    status VARCHAR(30) NOT NULL, -- 'Submitted', 'Draft', 'Graded', or 'Resubmission Required'
     score FLOAT NULL,
     feedback TEXT NULL,
     FOREIGN KEY (taskID) REFERENCES Task(taskID) ON DELETE CASCADE,

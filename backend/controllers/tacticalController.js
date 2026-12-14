@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const db = require('../db');
 
+// GET /api/tactical-sheets
 exports.listSheets = async (req, res) => {
     try {
         const [rows] = await db.execute('SELECT * FROM TacticalSheet ORDER BY uploadDate DESC');
@@ -10,6 +11,7 @@ exports.listSheets = async (req, res) => {
     }
 };
 
+// POST /api/tactical-sheets
 exports.uploadSheet = async (req, res) => {
     const { title, description, filePath, coachID } = req.body;
     if (!title?.trim() || !description?.trim() || !filePath?.trim()) {
@@ -27,6 +29,7 @@ exports.uploadSheet = async (req, res) => {
     }
 };
 
+// PUT /api/tactical-sheets/:sheetID
 exports.updateSheet = async (req, res) => {
     const { sheetID } = req.params;
     const { title, description, filePath } = req.body;
@@ -45,6 +48,7 @@ exports.updateSheet = async (req, res) => {
     }
 };
 
+// DELETE /api/tactical-sheets/:sheetID
 exports.deleteSheet = async (req, res) => {
     const { sheetID } = req.params;
     try {

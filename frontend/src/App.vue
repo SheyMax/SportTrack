@@ -5,6 +5,7 @@
         <strong>SportTrack</strong> &nbsp;|&nbsp;
         <router-link to="/dashboard">Dashboard</router-link>
         <router-link to="/schedule">Schedule</router-link>
+        <router-link to="/tactical">Tactical Sheets</router-link>
         <router-link to="/submissions">Submissions &amp; Grading</router-link>
       </div>
       <div>

@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 
 const authRoutes = require('./routes/authRoutes');
 const scheduleRoutes = require('./routes/scheduleRoutes');
@@ -12,6 +13,9 @@ const PORT = 3000;
 // Middlewares
 app.use(cors());
 app.use(express.json());
+
+// Static folder for uploaded files (Module 6)
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Routes
 app.use('/api/auth', authRoutes);
@@ -26,4 +30,3 @@ app.get('/', (req, res) => {
 app.listen(PORT, () => {
     console.log(`SportTrack API running on http://localhost:${PORT}`);
 });
-
