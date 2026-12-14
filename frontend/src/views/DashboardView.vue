@@ -5,7 +5,7 @@
       <p><strong>Role:</strong> {{ user.role }}</p>
       <p><strong>Email:</strong> {{ user.email }}</p>
     </div>
-    <p>Use the navigation bar above to manage or view schedules, task submissions, and grading.</p>
+    <p>Use the navigation bar above to manage or view schedules, tactical sheets, task submissions, and grading.</p>
 
     <!-- Change Password Section (All roles - Module 1) -->
     <div class="card" style="margin-top: 20px;">
@@ -19,7 +19,7 @@
       <p v-if="pwdError" class="error">{{ pwdError }}</p>
     </div>
 
-    <!-- Account Management Section (Administrator only) -->
+    <!-- Account Management Section (Administrator only - Module 2) -->
     <div v-if="user.role === 'Administrator'" style="margin-top: 28px;">
       <h2>Account Management</h2>
 
@@ -42,10 +42,30 @@
 
       <h3>Registered Accounts</h3>
       <div v-for="account in users" :key="account.userID" class="card">
-        <strong>{{ account.name }}</strong> ({{ account.role }})<br />
+        <strong>{{ account.name }}</strong><br />
         Email: {{ account.email }}
-        <div v-if="account.userID !== user.userID" style="margin-top: 8px;">
-          <button class="secondary" @click="deleteAccount(account.userID)">Delete Account</button>
+
+        <div style="margin-top: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <label :for="'role-' + account.userID"><strong>Role:</strong></label>
+          <select
+            :id="'role-' + account.userID"
+            v-model="account.role"
+            style="width: auto; min-width: 150px;"
+            :disabled="account.userID === user.userID"
+            @change="updateRole(account)"
+          >
+            <option value="Player">Player</option>
+            <option value="Coach">Coach</option>
+            <option value="Administrator">Administrator</option>
+          </select>
+
+          <button
+            v-if="account.userID !== user.userID"
+            class="secondary"
+            @click="deleteAccount(account.userID)"
+          >
+            Delete Account
+          </button>
         </div>
       </div>
     </div>
@@ -57,14 +77,12 @@ export default {
   data() {
     return {
       user: JSON.parse(localStorage.getItem('sporttrack_user')),
-      // Change Password state
       pwdForm: {
         currentPassword: '',
         newPassword: ''
       },
       pwdMessage: '',
       pwdError: '',
-      // Account Management state (Administrator)
       users: [],
       form: {
         name: '',
@@ -126,6 +144,26 @@ export default {
         this.error = 'Unable to reach server.';
       }
     },
+    async updateRole(account) {
+      this.message = '';
+      this.error = '';
+      try {
+        const res = await fetch(`http://localhost:3000/api/auth/users/${account.userID}/role`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: account.role })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          this.error = data.error || 'Unable to update role';
+          await this.loadUsers();
+          return;
+        }
+        this.message = `Role updated for ${account.name} (${account.role}).`;
+      } catch (err) {
+        this.error = 'Unable to reach server.';
+      }
+    },
     async deleteAccount(userID) {
       if (!confirm('Are you sure you want to delete this account?')) return;
       this.message = '';
@@ -148,7 +186,7 @@ export default {
   },
   mounted() {
     if (!this.user) {
-      this.$router.push('/login');
+      this.\$router.push('/login');
       return;
     }
     if (this.user.role === 'Administrator') {
