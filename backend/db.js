@@ -5,9 +5,11 @@ const path = require('path');
 const dbConfig = {
     host: 'localhost',
     user: 'root',
-    password: '050305', 
+    password: '050305',
     database: 'sporttrack',
-    multipleStatements: true
+    multipleStatements: true,
+    allowPublicKeyRetrieval: true,
+    dateStrings: true
 };
 
 const pool = mysql.createPool({
@@ -18,17 +20,16 @@ const pool = mysql.createPool({
 
 async function initDatabase() {
     try {
-        // 1. Créer la base de données si elle n'existe pas encore
         const rootConn = await mysql.createConnection({
             host: dbConfig.host,
             user: dbConfig.user,
             password: dbConfig.password,
-            multipleStatements: true
+            multipleStatements: true,
+            allowPublicKeyRetrieval: true
         });
         await rootConn.query(`CREATE DATABASE IF NOT EXISTS \`${dbConfig.database}\``);
         await rootConn.query(`USE \`${dbConfig.database}\``);
 
-        // 2. Exécuter schema.sql
         const schemaPath = path.join(__dirname, 'schema.sql');
         const schema = fs.readFileSync(schemaPath, 'utf8');
         await rootConn.query(schema);
