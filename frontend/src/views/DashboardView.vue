@@ -186,7 +186,7 @@ export default {
   },
   mounted() {
     if (!this.user) {
-      this.\$router.push('/login');
+      this.$router.push('/login');
       return;
     }
     if (this.user.role === 'Administrator') {
