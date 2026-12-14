@@ -1,4 +1,6 @@
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const db = require('../db');
 
 // GET /api/tactical-sheets
@@ -60,9 +62,30 @@ exports.updateSheet = async (req, res) => {
 exports.deleteSheet = async (req, res) => {
     const { sheetID } = req.params;
     try {
-        const [result] = await db.execute('DELETE FROM TacticalSheet WHERE sheetID = ?', [sheetID]);
-        if (result.affectedRows === 0) return res.status(404).json({ error: 'Tactical sheet not found' });
-        res.json({ message: 'Tactical sheet deleted' });
+        // 1. Récupérer le filePath avant de supprimer la ligne en base
+        const [rows] = await db.execute(
+            'SELECT filePath FROM TacticalSheet WHERE sheetID = ?',
+            [sheetID]
+        );
+        if (rows.length === 0) {
+            return res.status(404).json({ error: 'Tactical sheet not found' });
+        }
+
+        const filePath = rows[0].filePath;
+
+        // 2. Supprimer la ligne dans MySQL
+        await db.execute('DELETE FROM TacticalSheet WHERE sheetID = ?', [sheetID]);
+
+        // 3. Si c'est un fichier local dans /uploads/, le supprimer aussi du disque
+        if (filePath && filePath.startsWith('/uploads/')) {
+            const filename = filePath.replace('/uploads/', '');
+            const fullPath = path.join(__dirname, '..', 'uploads', filename);
+            if (fs.existsSync(fullPath)) {
+                fs.unlinkSync(fullPath);
+            }
+        }
+
+        res.json({ message: 'Tactical sheet and file deleted' });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
