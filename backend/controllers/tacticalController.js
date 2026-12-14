@@ -13,7 +13,9 @@ exports.listSheets = async (req, res) => {
 
 // POST /api/tactical-sheets
 exports.uploadSheet = async (req, res) => {
-    const { title, description, filePath, coachID } = req.body;
+    const { title, description, coachID } = req.body;
+    const filePath = req.file ? `/uploads/${req.file.filename}` : req.body.filePath;
+
     if (!title?.trim() || !description?.trim() || !filePath?.trim()) {
         return res.status(400).json({ error: 'Invalid tactical sheet details' });
     }
@@ -23,7 +25,11 @@ exports.uploadSheet = async (req, res) => {
             'INSERT INTO TacticalSheet (sheetID, title, description, filePath, coachID) VALUES (?, ?, ?, ?, ?)',
             [sheetID, title.trim(), description.trim(), filePath.trim(), coachID || null]
         );
-        res.status(201).json({ message: 'Tactical sheet uploaded', sheetID });
+        res.status(201).json({
+            message: 'Tactical sheet uploaded',
+            sheetID,
+            filePath: filePath.trim()
+        });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -32,7 +38,9 @@ exports.uploadSheet = async (req, res) => {
 // PUT /api/tactical-sheets/:sheetID
 exports.updateSheet = async (req, res) => {
     const { sheetID } = req.params;
-    const { title, description, filePath } = req.body;
+    const { title, description } = req.body;
+    const filePath = req.file ? `/uploads/${req.file.filename}` : req.body.filePath;
+
     if (!title?.trim() || !description?.trim() || !filePath?.trim()) {
         return res.status(400).json({ error: 'Invalid tactical sheet details' });
     }

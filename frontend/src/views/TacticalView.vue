@@ -8,7 +8,11 @@
       <form @submit.prevent="submitSheet">
         <input v-model="form.title" placeholder="Sheet title" required />
         <textarea v-model="form.description" placeholder="Tactical description or briefing notes" required></textarea>
-        <input v-model="form.filePath" placeholder="File name or URL (e.g. pressing-433.pdf)" required />
+        <input type="file" ref="fileInput" @change="onFileChange" />
+        <input
+          v-model="form.filePath"
+          placeholder="Or enter a file name / URL (e.g. pressing-433.pdf)"
+        />
         <div style="display: flex; gap: 10px;">
           <button type="submit">{{ editingID ? 'Update Sheet' : 'Upload Sheet' }}</button>
           <button v-if="editingID" type="button" class="secondary" @click="cancelEdit">Cancel</button>
@@ -23,7 +27,15 @@
     <div v-for="sheet in sheets" :key="sheet.sheetID" class="card">
       <strong>{{ sheet.title }}</strong><br />
       <p>{{ sheet.description }}</p>
-      <p><strong>File:</strong> {{ sheet.filePath }}</p>
+      <p>
+        <strong>File:</strong>
+        <a
+          :href="sheet.filePath.startsWith('/uploads/') ? 'http://localhost:3000' + sheet.filePath : sheet.filePath"
+          target="_blank"
+        >
+          {{ sheet.filePath }}
+        </a>
+      </p>
       <p style="font-size: 0.85rem; color: #64748b;">Uploaded: {{ sheet.uploadDate }}</p>
       <div v-if="user && user.role === 'Coach'" style="margin-top: 8px; display: flex; gap: 8px;">
         <button @click="startEdit(sheet)">Edit</button>
@@ -40,6 +52,7 @@ export default {
       user: JSON.parse(localStorage.getItem('sporttrack_user')),
       sheets: [],
       editingID: null,
+      selectedFile: null,
       form: {
         title: '',
         description: '',
@@ -50,6 +63,9 @@ export default {
     };
   },
   methods: {
+    onFileChange(event) {
+      this.selectedFile = event.target.files[0] || null;
+    },
     async loadSheets() {
       const res = await fetch('http://localhost:3000/api/tactical-sheets');
       this.sheets = await res.json();
@@ -61,29 +77,43 @@ export default {
         description: sheet.description,
         filePath: sheet.filePath
       };
+      this.selectedFile = null;
+      if (this.$refs.fileInput) this.$refs.fileInput.value = '';
       this.message = '';
       this.error = '';
     },
     cancelEdit() {
       this.editingID = null;
       this.form = { title: '', description: '', filePath: '' };
+      this.selectedFile = null;
+      if (this.$refs.fileInput) this.$refs.fileInput.value = '';
     },
     async submitSheet() {
       this.message = '';
       this.error = '';
+
+      if (!this.selectedFile && !this.form.filePath.trim()) {
+        this.error = 'Please upload a file or enter a file URL.';
+        return;
+      }
 
       const url = this.editingID
         ? `http://localhost:3000/api/tactical-sheets/${this.editingID}`
         : 'http://localhost:3000/api/tactical-sheets';
       const method = this.editingID ? 'PUT' : 'POST';
 
+      const formData = new FormData();
+      formData.append('title', this.form.title);
+      formData.append('description', this.form.description);
+      formData.append('filePath', this.form.filePath);
+      formData.append('coachID', this.user.userID);
+      if (this.selectedFile) {
+        formData.append('file', this.selectedFile);
+      }
+
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...this.form,
-          coachID: this.user.userID
-        })
+        body: formData
       });
       const data = await res.json();
       if (!res.ok) {
