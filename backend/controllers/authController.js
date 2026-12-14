@@ -130,3 +130,24 @@ exports.resetPassword = async (req, res) => {
         res.status(500).json({ error: err.message });
     }
 };
+
+exports.updatePermissions = async (req, res) => {
+    const { userID } = req.params;
+    const { role } = req.body;
+    const validRoles = ['Administrator', 'Coach', 'Player'];
+
+    if (!validRoles.includes(role)) {
+        return res.status(400).json({ error: 'Invalid role' });
+    }
+
+    try {
+        const [result] = await db.execute(
+            'UPDATE User SET role = ? WHERE userID = ?',
+            [role, userID]
+        );
+        if (result.affectedRows === 0) return res.status(404).json({ error: 'Account not found' });
+        res.json({ message: 'Permissions updated' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};

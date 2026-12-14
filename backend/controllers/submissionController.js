@@ -71,3 +71,41 @@ exports.gradeTasks = async (req, res) => {
         res.status(500).json({ error: err.message });
     }
 };
+
+// POST /api/submissions/tasks (createTask)
+exports.createTask = async (req, res) => {
+    const { title, instructions, deadline, maxScore, coachID } = req.body;
+    if (!title?.trim() || !instructions?.trim() || !deadline || !maxScore) {
+        return res.status(400).json({ error: 'Invalid task details' });
+    }
+    try {
+        const taskID = crypto.randomUUID();
+        await db.execute(
+            'INSERT INTO Task (taskID, title, instructions, deadline, maxScore, coachID) VALUES (?, ?, ?, ?, ?, ?)',
+            [taskID, title.trim(), instructions.trim(), deadline, Number(maxScore), coachID || null]
+        );
+        res.status(201).json({ message: 'Task created', taskID });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
+// PUT /api/submissions/tasks/:taskID (updateTask)
+exports.updateTask = async (req, res) => {
+    const { taskID } = req.params;
+    const { title, instructions, deadline, maxScore } = req.body;
+    if (!title?.trim() || !instructions?.trim() || !deadline || !maxScore) {
+        return res.status(400).json({ error: 'Invalid task details' });
+    }
+    try {
+        const [result] = await db.execute(
+            'UPDATE Task SET title = ?, instructions = ?, deadline = ?, maxScore = ? WHERE taskID = ?',
+            [title.trim(), instructions.trim(), deadline, Number(maxScore), taskID]
+        );
+        if (result.affectedRows === 0) return res.status(404).json({ error: 'Task not found' });
+        res.json({ message: 'Task updated' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+

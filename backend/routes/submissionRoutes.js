@@ -7,4 +7,7 @@ router.post('/submit', submissionController.submitTask);
 router.get('/task/:taskID', submissionController.seeSubmittedTasks);
 router.put('/:submissionID/grade', submissionController.gradeTasks);
 
+router.post('/tasks', submissionController.createTask);
+router.put('/tasks/:taskID', submissionController.updateTask);
+
 module.exports = router;

@@ -38,6 +38,22 @@ CREATE TABLE IF NOT EXISTS TaskSubmission (
     FOREIGN KEY (playerID) REFERENCES User(userID)
 );
 
+CREATE TABLE IF NOT EXISTS TacticalSheet (
+    sheetID VARCHAR(50) PRIMARY KEY,
+    title VARCHAR(100) NOT NULL,
+    description TEXT NOT NULL,
+    filePath VARCHAR(255) NOT NULL,
+    uploadDate TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    coachID VARCHAR(50),
+    FOREIGN KEY (coachID) REFERENCES User(userID)
+);
+
+CREATE TABLE IF NOT EXISTS Notification (
+    notificationID VARCHAR(50) PRIMARY KEY,
+    message TEXT NOT NULL,
+    createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 -- Seed test accounts
 INSERT IGNORE INTO User (userID, name, email, password, role) VALUES
 ('u-admin-1', 'Alice Admin', 'admin@sporttrack.com', 'admin123', 'Administrator'),

@@ -12,4 +12,6 @@ router.get('/users', authController.listUsers);
 router.post('/users', authController.createAccount);
 router.delete('/users/:userID', authController.deleteAccount);
 
+router.put('/users/:userID/role', authController.updatePermissions);
+
 module.exports = router;

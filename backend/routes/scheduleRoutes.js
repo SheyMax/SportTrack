@@ -7,4 +7,7 @@ router.get('/:scheduleID', scheduleController.viewSchedule);
 router.post('/', scheduleController.createSchedule);
 router.delete('/:scheduleID', scheduleController.deleteSchedule);
 
+router.get('/notifications', scheduleController.listNotifications);
+router.put('/:scheduleID', scheduleController.modifySchedule);
+
 module.exports = router;
