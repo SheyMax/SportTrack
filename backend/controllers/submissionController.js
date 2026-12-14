@@ -2,15 +2,17 @@ const crypto = require('crypto');
 const db = require('../db');
 
 // GET /api/submissions/tasks (list tasks for players & coaches)
-exports.listTasks = (req, res) => {
-    db.all('SELECT * FROM Task ORDER BY deadline ASC', [], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
+exports.listTasks = async (req, res) => {
+    try {
+        const [rows] = await db.execute('SELECT * FROM Task ORDER BY deadline ASC');
         res.json(rows);
-    });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 };
 
 // POST /api/submissions/submit (submitTask)
-exports.submitTask = (req, res) => {
+exports.submitTask = async (req, res) => {
     const { playerID, taskID, filePath } = req.body;
 
     if (!playerID || !taskID || !filePath || !filePath.trim()) {
@@ -21,14 +23,16 @@ exports.submitTask = (req, res) => {
     const sql = `INSERT INTO TaskSubmission (submissionID, taskID, playerID, filePath, status)
                  VALUES (?, ?, ?, ?, 'Submitted')`;
 
-    db.run(sql, [submissionID, taskID, playerID, filePath.trim()], (err) => {
-        if (err) return res.status(500).json({ error: err.message });
+    try {
+        await db.execute(sql, [submissionID, taskID, playerID, filePath.trim()]);
         res.status(201).json({ message: 'Submission saved', submissionID });
-    });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 };
 
 // GET /api/submissions/task/:taskID (seeSubmittedTasks)
-exports.seeSubmittedTasks = (req, res) => {
+exports.seeSubmittedTasks = async (req, res) => {
     const { taskID } = req.params;
     const sql = `
         SELECT ts.*, u.name AS playerName
@@ -37,14 +41,16 @@ exports.seeSubmittedTasks = (req, res) => {
         WHERE ts.taskID = ?
         ORDER BY ts.submissionDate DESC
     `;
-    db.all(sql, [taskID], (err, rows) => {
-        if (err) return res.status(500).json({ error: err.message });
+    try {
+        const [rows] = await db.execute(sql, [taskID]);
         res.json(rows);
-    });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 };
 
 // PUT /api/submissions/:submissionID/grade (gradeTasks)
-exports.gradeTasks = (req, res) => {
+exports.gradeTasks = async (req, res) => {
     const { submissionID } = req.params;
     const { score, feedback, maxScore = 100 } = req.body;
 
@@ -57,9 +63,11 @@ exports.gradeTasks = (req, res) => {
                  SET score = ?, feedback = ?, status = 'Graded'
                  WHERE submissionID = ?`;
 
-    db.run(sql, [numericScore, feedback || '', submissionID], function (err) {
-        if (err) return res.status(500).json({ error: err.message });
-        if (this.changes === 0) return res.status(404).json({ error: 'Submission not found' });
+    try {
+        const [result] = await db.execute(sql, [numericScore, feedback || '', submissionID]);
+        if (result.affectedRows === 0) return res.status(404).json({ error: 'Submission not found' });
         res.json({ message: 'Grade saved' });
-    });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
 };

@@ -39,16 +39,16 @@ CREATE TABLE IF NOT EXISTS TaskSubmission (
 );
 
 -- Seed test accounts
-INSERT OR IGNORE INTO User (userID, name, email, password, role) VALUES
+INSERT IGNORE INTO User (userID, name, email, password, role) VALUES
 ('u-admin-1', 'Alice Admin', 'admin@sporttrack.com', 'admin123', 'Administrator'),
 ('u-coach-1', 'Bob Coach', 'coach@sporttrack.com', 'coach123', 'Coach'),
 ('u-player-1', 'Charlie Player', 'player@sporttrack.com', 'player123', 'Player');
 
 -- Seed sample task
-INSERT OR IGNORE INTO Task (taskID, title, instructions, deadline, maxScore, coachID) VALUES
+INSERT IGNORE INTO Task (taskID, title, instructions, deadline, maxScore, coachID) VALUES
 ('t-1', 'Match Video Analysis', 'Upload your tactical breakdown of the last match.', '2026-12-20', 100, 'u-coach-1');
 
 -- Seed sample schedule
-INSERT OR IGNORE INTO Schedule (scheduleID, title, date, time, location, eventType) VALUES
+INSERT IGNORE INTO Schedule (scheduleID, title, date, time, location, eventType) VALUES
 ('s-1', 'Evening Training Session', '2026-12-16', '18:30', 'Main Pitch', 'Training'),
 ('s-2', 'League Match vs Rivals', '2026-12-19', '15:00', 'City Stadium', 'Match');

@@ -1,24 +1,45 @@
-const sqlite3 = require('sqlite3').verbose();
+const mysql = require('mysql2/promise');
 const fs = require('fs');
 const path = require('path');
 
-const dbPath = path.join(__dirname, 'sporttrack.db');
-const schemaPath = path.join(__dirname, 'schema.sql');
+const dbConfig = {
+    host: 'localhost',
+    user: 'root',
+    password: '050305', 
+    database: 'sporttrack',
+    multipleStatements: true
+};
 
-const db = new sqlite3.Database(dbPath, (err) => {
-    if (err) {
-        console.error('Database connection error:', err.message);
-    } else {
-        console.log('Connected to SQLite database.');
-        const schema = fs.readFileSync(schemaPath, 'utf8');
-        db.exec(schema, (execErr) => {
-            if (execErr) {
-                console.error('Schema initialization error:', execErr.message);
-            } else {
-                console.log('Database schema initialized.');
-            }
-        });
-    }
+const pool = mysql.createPool({
+    ...dbConfig,
+    waitForConnections: true,
+    connectionLimit: 10
 });
 
-module.exports = db;
+async function initDatabase() {
+    try {
+        // 1. Créer la base de données si elle n'existe pas encore
+        const rootConn = await mysql.createConnection({
+            host: dbConfig.host,
+            user: dbConfig.user,
+            password: dbConfig.password,
+            multipleStatements: true
+        });
+        await rootConn.query(`CREATE DATABASE IF NOT EXISTS \`${dbConfig.database}\``);
+        await rootConn.query(`USE \`${dbConfig.database}\``);
+
+        // 2. Exécuter schema.sql
+        const schemaPath = path.join(__dirname, 'schema.sql');
+        const schema = fs.readFileSync(schemaPath, 'utf8');
+        await rootConn.query(schema);
+
+        await rootConn.end();
+        console.log('Connected to MySQL database and schema initialized.');
+    } catch (err) {
+        console.error('Database initialization error:', err.message);
+    }
+}
+
+initDatabase();
+
+module.exports = pool;
