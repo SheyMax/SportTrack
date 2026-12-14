@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const db = require('../db');
 
 // POST /api/auth/login
@@ -26,4 +27,61 @@ exports.login = async (req, res) => {
 // POST /api/auth/logout
 exports.logout = (req, res) => {
     res.json({ message: 'Session cleared' });
+};
+
+// GET /api/auth/users (list all accounts for Administrator)
+exports.listUsers = async (req, res) => {
+    try {
+        const [rows] = await db.execute(
+            'SELECT userID, name, email, role FROM User ORDER BY role ASC, name ASC'
+        );
+        res.json(rows);
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
+// POST /api/auth/users (createAccount)
+exports.createAccount = async (req, res) => {
+    const { name, email, password, role } = req.body;
+    const validRoles = ['Administrator', 'Coach', 'Player'];
+
+    if (!name?.trim() || !email?.trim() || !password?.trim() || !validRoles.includes(role)) {
+        return res.status(400).json({ error: 'Invalid account details' });
+    }
+
+    try {
+        const [existing] = await db.execute('SELECT userID FROM User WHERE email = ?', [email.trim()]);
+        if (existing.length > 0) {
+            return res.status(409).json({ error: 'An account with this email already exists' });
+        }
+
+        const userID = crypto.randomUUID();
+        await db.execute(
+            'INSERT INTO User (userID, name, email, password, role) VALUES (?, ?, ?, ?, ?)',
+            [userID, name.trim(), email.trim(), password.trim(), role]
+        );
+
+        res.status(201).json({ message: 'Account created', userID });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
+// DELETE /api/auth/users/:userID (deleteAccount)
+exports.deleteAccount = async (req, res) => {
+    const { userID } = req.params;
+
+    try {
+        const [result] = await db.execute('DELETE FROM User WHERE userID = ?', [userID]);
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ error: 'Account not found' });
+        }
+        res.json({ message: 'Account deleted' });
+    } catch (err) {
+        // Error if the user is referenced by a Task or TaskSubmission foreign key
+        res.status(409).json({
+            error: 'Cannot delete this account because it is linked to existing tasks or submissions.'
+        });
+    }
 };
